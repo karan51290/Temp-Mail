@@ -1,0 +1,11 @@
+# Copy to wrangler.toml after creating the D1 database.
+# Never commit the real ACCESS_PASSWORD — set it with: wrangler secret put ACCESS_PASSWORD
+
+name = "private-temp-mail"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "private-temp-mail"
+database_id = "<YOUR_D1_DATABASE_ID>"
