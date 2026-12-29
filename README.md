@@ -18,7 +18,8 @@ Private temp-mail for temporary signups, running entirely on Cloudflare
   - The mailbox is shown first at the top of the page; the read/create
     token inputs and open/create controls are at the bottom. The most
     recent message is auto-selected whenever new mail arrives, so the
-    Copy OTP button always shows the latest OTP.
+    Copy OTP button always shows the latest OTP. On mobile the selected
+    message (with Copy OTP) is shown above the inbox list.
 
 ## ntfy forwarding
 

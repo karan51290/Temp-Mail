@@ -614,7 +614,7 @@ const UI_HTML = `<!doctype html>
   .text-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;padding:18px 2px;font-size:.98rem}.preview-frame{width:100%;height:560px;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:16px}
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#172033;color:#fff;border-radius:999px;padding:11px 16px;font-weight:800;opacity:0;pointer-events:none;transition:.2s;z-index:20;box-shadow:var(--shadow)}.toast.show{opacity:1;transform:translate(-50%,0)}
   .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--good);margin-right:6px}.status-dot.loading{background:var(--warn)}
-  @media(max-width:900px){.shell{padding:14px}.home-grid{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.messages{max-height:42vh}.detail{min-height:0}.address{flex-basis:100%}.otp-code{font-size:1.8rem}}
+  @media(max-width:900px){.shell{padding:14px}.home-grid{grid-template-columns:1fr}.layout{grid-template-columns:1fr}.layout .detail{order:-1}.messages{max-height:42vh}.detail{min-height:0}.address{flex-basis:100%}.otp-code{font-size:1.8rem}}
 </style>
 </head>
 <body>
