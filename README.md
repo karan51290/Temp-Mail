@@ -15,6 +15,10 @@ Private temp-mail for temporary signups, running entirely on Cloudflare
     never in the URL. Generated addresses are English/Hindu
     `first_last` names, reserved in D1 to avoid repeats.
   - No auto-creation on load/refresh.
+  - The mailbox is shown first at the top of the page; the read/create
+    token inputs and open/create controls are at the bottom. The most
+    recent message is auto-selected whenever new mail arrives, so the
+    Copy OTP button always shows the latest OTP.
 
 ## ntfy forwarding
 

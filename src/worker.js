@@ -547,7 +547,7 @@ export default {
       const { results } = await env.DB.prepare(
         `SELECT id, recipient, sender, subject, body, text_body, html_body,
                 links_json, attachments_json, otp, received_at
-         FROM messages WHERE recipient = ? ORDER BY received_at DESC LIMIT ?`
+         FROM messages WHERE recipient = ? ORDER BY received_at DESC, id DESC LIMIT ?`
       ).bind(address, MAX_PER_ADDRESS).all();
       return json({ address, domain: DOMAIN, messages: (results || []).map(messageForApi), serverTime: new Date().toISOString() });
     }
@@ -595,7 +595,7 @@ const UI_HTML = `<!doctype html>
   button,input,select{font:inherit} button{cursor:pointer} .shell{max-width:1240px;margin:0 auto;padding:22px}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:900;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:var(--shadow)}h1{font-size:1.35rem;margin:0}.sub{color:var(--muted);font-size:.9rem;margin-top:2px}
   .icon-btn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:12px;padding:10px 14px;font-weight:700}.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border:0}.btn.danger{color:var(--danger)}.btn:disabled{opacity:.55;cursor:wait}
-  .hero{background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:20px;margin-bottom:18px}.label{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .hero,.bottom-tools,.home-mailbox{background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:20px;margin-bottom:18px}.bottom-tools{margin-top:18px;margin-bottom:0}.bottom-tools .switch-box{margin-top:0;padding-top:0;border-top:0}.home-mailbox p{color:var(--muted);line-height:1.55;margin:10px 0 0}.label{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:800}
   .address-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}.address{flex:1 1 420px;display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 16px;min-width:0}.address input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font-size:1.05rem;font-weight:750}.domain{color:var(--muted);font-weight:700;white-space:nowrap}
   .meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:.9rem}.pill{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 10px}.pill strong{color:var(--text)}
   .home-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}.home-card{background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:24px}.home-card h2{margin:0 0 8px;font-size:1.25rem}.home-card p{color:var(--muted);line-height:1.55;margin:0 0 18px}.field{display:grid;gap:7px;margin-bottom:14px}.field label{font-size:.82rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.field input{width:100%;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 13px;outline:0}
@@ -624,6 +624,14 @@ const UI_HTML = `<!doctype html>
     <button class="icon-btn" id="themeBtn" type="button">Theme</button>
   </header>
 
+  <section class="home-mailbox" id="homeMailbox" hidden>
+    <div class="label">Mailbox</div>
+    <div class="current-row">
+      <div class="current-address" id="homeMailboxAddress">No inbox open</div>
+    </div>
+    <p id="homeMailboxNote">Open an inbox with the read token below, or create a new inbox below. Once opened, your mail and the latest OTP appear here at the top.</p>
+  </section>
+
   <section class="home-grid" id="homeView" hidden>
     <div class="home-card">
       <h2>Open Inbox</h2>
@@ -648,28 +656,12 @@ const UI_HTML = `<!doctype html>
       <button class="btn primary" id="copyAddress" type="button">Copy email</button>
       <button class="btn" id="copyMailboxLink" type="button">Copy mailbox link</button>
     </div>
-    <div class="switch-box" id="switchBox">
-      <div class="switch-title">Open another inbox or create a new one</div>
-      <div class="address-row">
-        <div class="address"><input id="localPart" autocomplete="off" spellcheck="false" aria-label="Inbox name to open"><span class="domain">@ottstream.my.id</span></div>
-        <button class="btn" id="openInbox" type="button">Open inbox</button>
-        <button class="btn" id="generate" type="button">Create named inbox</button>
-      </div>
-      <div class="pending-note" id="pendingNote" hidden></div>
-    </div>
     <div class="meta">
       <span class="pill"><span class="status-dot" id="statusDot"></span><strong id="status">Ready</strong></span>
       <span class="pill">Auto-refresh <strong id="countdown">5s</strong></span>
       <span class="pill">Messages <strong id="count">0</strong></span>
       <span class="pill" id="accessMode">Read-only mailbox</span>
     </div>
-    <div class="create-box">
-      <input id="createToken" type="password" autocomplete="off" placeholder="Create token (only needed to create/open another inbox)">
-      <button class="btn primary" id="unlockCreate" type="button">Unlock create</button>
-      <button class="btn" id="lockCreate" type="button" hidden>Lock create</button>
-      <div class="create-note">Mailbox links use the shared read token. The create token is separate, entered only here, and kept for this browser tab.</div>
-    </div>
-    <div class="recent" id="recent"></div>
   </section>
 
   <main class="layout">
@@ -687,6 +679,25 @@ const UI_HTML = `<!doctype html>
       <div id="detail"></div>
     </section>
   </main>
+
+  <section class="bottom-tools">
+    <div class="switch-box" id="switchBox">
+      <div class="switch-title">Open another inbox or create a new one</div>
+      <div class="address-row">
+        <div class="address"><input id="localPart" autocomplete="off" spellcheck="false" aria-label="Inbox name to open"><span class="domain">@ottstream.my.id</span></div>
+        <button class="btn" id="openInbox" type="button">Open inbox</button>
+        <button class="btn" id="generate" type="button">Create named inbox</button>
+      </div>
+      <div class="pending-note" id="pendingNote" hidden></div>
+    </div>
+    <div class="create-box">
+      <input id="createToken" type="password" autocomplete="off" placeholder="Create token (only needed to create/open another inbox)">
+      <button class="btn primary" id="unlockCreate" type="button">Unlock create</button>
+      <button class="btn" id="lockCreate" type="button" hidden>Lock create</button>
+      <div class="create-note">Mailbox links use the shared read token. The create token is separate, entered only here, and kept for this browser tab.</div>
+    </div>
+    <div class="recent" id="recent"></div>
+  </section>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -697,7 +708,7 @@ const params = new URLSearchParams(location.search);
 let readToken = params.get("token") || "";
 let createToken = sessionStorage.getItem("tempMailCreateToken") || "";
 let canCreate = false;
-const els = Object.fromEntries(["homeView","workspaceView","homeOpenEmail","homeReadToken","homeOpenBtn","homeCreateToken","homeCreateBtn","currentAddress","switchBox","pendingNote","localPart","copyAddress","copyMailboxLink","generate","openInbox","createToken","unlockCreate","lockCreate","accessMode","status","statusDot","countdown","count","recent","messages","detail","refresh","clear","search","autoRefresh","deleteOne","themeBtn","toast"].map(id => [id, document.getElementById(id)]));
+const els = Object.fromEntries(["homeView","homeMailbox","homeMailboxAddress","homeMailboxNote","workspaceView","homeOpenEmail","homeReadToken","homeOpenBtn","homeCreateToken","homeCreateBtn","currentAddress","switchBox","pendingNote","localPart","copyAddress","copyMailboxLink","generate","openInbox","createToken","unlockCreate","lockCreate","accessMode","status","statusDot","countdown","count","recent","messages","detail","refresh","clear","search","autoRefresh","deleteOne","themeBtn","toast"].map(id => [id, document.getElementById(id)]));
 let address = "";
 let messages = [];
 let selectedId = null;
@@ -721,6 +732,7 @@ function setAddress(local, load=true, nextReadToken=null){
   if(readToken) next.searchParams.set("token", readToken); else next.searchParams.delete("token");
   history.replaceState(null,"",next);
   els.homeView.hidden = true;
+  els.homeMailbox.hidden = true;
   els.workspaceView.hidden = false;
   if(canCreate) saveRecent(address);
   updateAccessUi();
@@ -729,7 +741,13 @@ function setAddress(local, load=true, nextReadToken=null){
 function showHome(){
   address = "";
   els.currentAddress.textContent = "No inbox open";
+  const pendingLocal = cleanLocal(els.homeOpenEmail.value);
+  els.homeMailboxAddress.textContent = pendingLocal ? pendingLocal + "@" + DOMAIN : "No inbox open";
+  els.homeMailboxNote.textContent = pendingLocal
+    ? "Enter the read token below to open this mailbox. Once opened, your mail and the latest OTP appear here at the top."
+    : "Open an inbox with the read token below, or create a new inbox below. Once opened, your mail and the latest OTP appear here at the top.";
   els.homeView.hidden = false;
+  els.homeMailbox.hidden = false;
   els.workspaceView.hidden = true;
   updateAccessUi();
 }
@@ -829,10 +847,16 @@ async function loadInbox(){
     messages = data.messages || [];
     const fresh = messages.filter(m=>!previousIds.has(m.id) && !seenIds.has(m.id));
     if(fresh.length && previousIds.size) toast(fresh.length + " new message" + (fresh.length>1?"s":""));
-    if(!messages.some(m=>m.id===selectedId)) selectedId = messages[0]?.id || null;
+    // Always jump to the most recent message when new mail arrives (and on
+    // first load), so the detail pane and Copy OTP show the latest OTP.
+    // With no new mail, keep the message the user manually selected.
+    const hasNewMessage = messages.some(m=>!previousIds.has(m.id));
+    const autoSelectLatest = hasNewMessage || !messages.some(m=>m.id===selectedId);
+    if(autoSelectLatest) selectedId = messages[0]?.id || null;
     els.count.textContent = messages.length;
     els.status.textContent = "Updated " + new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
     renderList(); renderDetail(); updateAccessUi();
+    if(autoSelectLatest) els.messages.scrollTop = 0;
   }catch(error){
     els.status.textContent = error.message;
     if(/invalid read token/i.test(error.message) && !canCreate){
@@ -956,6 +980,10 @@ els.homeOpenBtn.addEventListener("click",async()=>{
     readToken = previousToken;
     toast(error.message);
   }
+});
+els.homeOpenEmail.addEventListener("input",()=>{
+  const local = cleanLocal(els.homeOpenEmail.value);
+  els.homeMailboxAddress.textContent = local ? local + "@" + DOMAIN : "No inbox open";
 });
 els.homeOpenEmail.addEventListener("keydown",event=>{ if(event.key==="Enter") els.homeReadToken.focus(); });
 els.homeReadToken.addEventListener("keydown",event=>{ if(event.key==="Enter") els.homeOpenBtn.click(); });
